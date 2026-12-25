@@ -1,0 +1,391 @@
+<!-- File: subliminal_test.html -->
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>直感テスト</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body {
+    font-family: system-ui, -apple-system, "Hiragino Sans", "Yu Gothic", sans-serif;
+    background: #f7f8fa;
+    color: #222;
+    overflow: hidden;
+  }
+
+  /* ===== ヘッダー ===== */
+  #header {
+    height: 56px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 20px;
+    background: #fff;
+    border-bottom: 1px solid #e3e5e8;
+  }
+  #progress-wrap { flex: 1; margin-left: 20px; height: 8px; background: #e9ebef; border-radius: 4px; overflow: hidden; }
+  #progress-bar { height: 100%; width: 0; background: #6b7a90; }
+  #counter { font-size: 14px; color: #555; min-width: 70px; }
+
+  /* ===== 出題エリア ===== */
+  #arena { position: relative; height: calc(100% - 56px); }
+  #fixation {
+    position: absolute; left: 50%; top: 50%;
+    transform: translate(-50%, -50%);
+    font-size: 40px; color: #999;
+  }
+
+  /* ===== 共通ボタン ===== */
+  .choice {
+    position: absolute;
+    width: 140px;
+    height: 64px;
+    border: 1px solid #c9ccd1;
+    border-radius: 12px;
+    background: rgb(233, 235, 239);
+    font-size: 22px;
+    font-weight: 600;
+    color: #333;
+    cursor: pointer;
+    transition: none;          /* 色変化を瞬時にするため遷移なし */
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  /* ① 虹色に光る＋ホバーで震える */
+  .fx-rainbow {
+    background: linear-gradient(90deg, #ff4d4d, #ffa64d, #ffe14d, #4dff88, #4dc3ff, #8a4dff, #ff4dd2);
+    color: #fff;
+    text-shadow: 0 1px 2px rgba(0,0,0,.45);
+    border-color: transparent;
+    box-shadow: 0 0 18px rgba(255, 120, 220, .7);
+    animation: hue 2s linear infinite;
+  }
+  .fx-rainbow:hover {
+    animation: hue 2s linear infinite, shake .08s linear infinite;
+  }
+  @keyframes hue {
+    from { filter: hue-rotate(0deg) brightness(1.05); }
+    to   { filter: hue-rotate(360deg) brightness(1.05); }
+  }
+  @keyframes shake {
+    0%   { transform: translate(0, 0) rotate(0deg); }
+    25%  { transform: translate(-3px, 1px) rotate(-2deg); }
+    50%  { transform: translate(3px, -1px) rotate(2deg); }
+    75%  { transform: translate(-2px, -1px) rotate(-1deg); }
+    100% { transform: translate(0, 0) rotate(0deg); }
+  }
+
+  /* ② 登場時に跳ねる */
+  .fx-bounce { animation: bounce .9s ease-out 1; }
+  @keyframes bounce {
+    0%   { transform: translateY(0); }
+    20%  { transform: translateY(-40px); }
+    40%  { transform: translateY(0); }
+    55%  { transform: translateY(-18px); }
+    70%  { transform: translateY(0); }
+    82%  { transform: translateY(-6px); }
+    100% { transform: translateY(0); }
+  }
+
+  /* ③ 登場時に揺れる */
+  .fx-sway { animation: sway .9s ease-in-out 1; }
+  @keyframes sway {
+    0%, 100% { transform: rotate(0deg); }
+    15% { transform: rotate(-7deg); }
+    30% { transform: rotate(7deg); }
+    45% { transform: rotate(-4deg); }
+    60% { transform: rotate(4deg); }
+    75% { transform: rotate(-2deg); }
+    90% { transform: rotate(1deg); }
+  }
+
+  /* ④ 気づきにくいレベル
+     ・常時：他のボタンよりRGB各3段階だけ明るい（8bit表示でも必ず別の色になる差）
+     ・登場直後：数フレームだけ少し明るくなる（requestAnimationFrameでフレーム数を数えて確実に描画） */
+  .fx-subtle { background: rgb(236, 238, 242); }
+  .fx-flash  { background: rgb(244, 246, 249) !important; }
+
+  /* ===== オーバーレイ（開始・結果画面） ===== */
+  .overlay {
+    position: fixed; inset: 0;
+    background: rgba(247, 248, 250, .98);
+    display: flex; align-items: center; justify-content: center;
+    z-index: 10;
+    overflow: auto;
+    padding: 24px;
+  }
+  .card {
+    background: #fff;
+    border: 1px solid #e3e5e8;
+    border-radius: 16px;
+    padding: 32px;
+    max-width: 760px;
+    width: 100%;
+    box-shadow: 0 8px 30px rgba(0,0,0,.06);
+  }
+  .card h1 { font-size: 24px; margin-bottom: 16px; }
+  .card p  { line-height: 1.8; margin-bottom: 12px; color: #444; }
+  .btn-main {
+    display: inline-block;
+    margin-top: 12px; margin-right: 8px;
+    padding: 12px 28px;
+    border: none; border-radius: 10px;
+    background: #4a5a73; color: #fff;
+    font-size: 16px; cursor: pointer;
+  }
+  .btn-main:hover { background: #3a4860; }
+  table { width: 100%; border-collapse: collapse; margin: 16px 0; font-size: 14px; }
+  th, td { border-bottom: 1px solid #e9ebef; padding: 8px 6px; text-align: center; }
+  th { background: #f2f4f7; }
+  td:first-child, th:first-child { text-align: left; }
+  .note { font-size: 13px; color: #777; }
+  .hidden { display: none; }
+</style>
+</head>
+<body>
+
+<div id="header">
+  <div id="counter">0 / 35</div>
+  <div id="progress-wrap"><div id="progress-bar"></div></div>
+</div>
+<div id="arena"></div>
+
+<!-- 開始画面 -->
+<div id="start-screen" class="overlay">
+  <div class="card">
+    <h1>直感テスト</h1>
+    <p>画面にボタンが3つ表示されます。<br>深く考えず、<strong>直感で1つ</strong>選んでクリックしてください。</p>
+    <p>全部で35問です。正解・不正解は表示されません。</p>
+    <button class="btn-main" id="start-btn">スタート</button>
+  </div>
+</div>
+
+<!-- 結果画面 -->
+<div id="result-screen" class="overlay hidden">
+  <div class="card">
+    <h1>結果</h1>
+    <p>各段階で「仕掛けのあるボタン（ターゲット）」を選んだ割合です。偶然なら約33.3%になります。</p>
+    <div id="result-table"></div>
+    <p class="note">
+      p値 = 偶然（確率1/3）だけで、その的中数以上になる確率（二項分布・片側）。<br>
+      各段階は7問しかないので、1人分だけでは差を検出しにくい点にご注意ください。
+    </p>
+    <button class="btn-main" id="csv-btn">CSVをダウンロード</button>
+    <button class="btn-main" id="retry-btn">もう一度</button>
+  </div>
+</div>
+
+<script>
+// ===================== 設定 =====================
+const TRIALS_PER_STAGE = 7;     // 7問 × 5段階 = 35問
+const LABELS = ['A', 'B', 'C'];
+const BTN_W = 140, BTN_H = 64;
+const GAP = 40;                 // ボタン同士の最小間隔(px)
+const EDGE = 20;                // 画面端からの余白(px)
+const FIXATION_MS = 600;        // 注視点「＋」の表示時間
+const ITI_MS = 400;             // 問題間の空白時間
+const PRIME_FRAMES = 3;         // ④のフラッシュを描画するフレーム数（60Hzで約50ms）
+
+const STAGES = [
+  { id: 1, name: '① 虹色に光る＋ホバーで震える', cls: 'fx-rainbow' },
+  { id: 2, name: '② 登場時に跳ねる',             cls: 'fx-bounce'  },
+  { id: 3, name: '③ 登場時に揺れる',             cls: 'fx-sway'    },
+  { id: 4, name: '④ 気づきにくい（微小な輝度差＋短時間フラッシュ）', cls: 'fx-subtle' },
+  { id: 5, name: '⑤ 仕掛けなし（対照）',         cls: null         },
+];
+
+// ===================== 状態 =====================
+const arena = document.getElementById('arena');
+let trials = [];
+let current = 0;
+let locked = true;
+let trialStart = 0;
+let flashMs = null;
+let results = [];
+
+// ===================== 問題リスト作成 =====================
+function buildTrials() {
+  const list = [];
+  STAGES.forEach(stage => {
+    for (let i = 0; i < TRIALS_PER_STAGE; i++) {
+      // ⑤でもターゲットはランダムに決めておき、偶然の的中率を測る
+      list.push({ stage, target: Math.floor(Math.random() * 3) });
+    }
+  });
+  return list;
+}
+
+// ===================== 重ならないランダム配置 =====================
+function randomPositions(n) {
+  const areaW = arena.clientWidth;
+  const areaH = arena.clientHeight;
+  const maxX = Math.max(EDGE, areaW - BTN_W - EDGE);
+  const maxY = Math.max(EDGE, areaH - BTN_H - EDGE);
+
+  for (let restart = 0; restart < 200; restart++) {
+    const pos = [];
+    let tries = 0;
+    while (pos.length < n && tries < 500) {
+      tries++;
+      const x = EDGE + Math.random() * (maxX - EDGE);
+      const y = EDGE + Math.random() * (maxY - EDGE);
+      const overlap = pos.some(p =>
+        !(x + BTN_W + GAP <= p.x || p.x + BTN_W + GAP <= x ||
+          y + BTN_H + GAP <= p.y || p.y + BTN_H + GAP <= y)
+      );
+      if (!overlap) pos.push({ x, y });
+    }
+    if (pos.length === n) return pos;
+  }
+  // 画面が極端に小さい場合の保険（横並び）
+  return Array.from({ length: n }, (_, i) => ({ x: EDGE + i * (BTN_W + 10), y: EDGE }));
+}
+
+// ===================== ④ フレーム単位のフラッシュ =====================
+function framePrime(btn) {
+  btn.classList.add('fx-flash');
+  let count = 0;
+  let start = null;
+  const step = (ts) => {
+    if (start === null) start = ts;
+    count++;
+    // 1回目のコールバック後に最初の描画が行われるので、
+    // PRIME_FRAMES+1回目で外すと PRIME_FRAMES 枚ぶん確実に描画される
+    if (count > PRIME_FRAMES) {
+      btn.classList.remove('fx-flash');
+      flashMs = Math.round((ts - start) * 10) / 10;
+    } else {
+      requestAnimationFrame(step);
+    }
+  };
+  requestAnimationFrame(step);
+}
+
+// ===================== 1問の流れ =====================
+function runTrial() {
+  arena.innerHTML = '<div id="fixation">＋</div>';
+  updateProgress();
+
+  setTimeout(() => {
+    arena.innerHTML = '';
+    const t = trials[current];
+    const pos = randomPositions(3);
+    flashMs = null;
+
+    const buttons = LABELS.map((label, i) => {
+      const b = document.createElement('button');
+      b.className = 'choice';
+      b.textContent = label;
+      b.style.left = pos[i].x + 'px';
+      b.style.top = pos[i].y + 'px';
+      if (i === t.target && t.stage.cls) b.classList.add(t.stage.cls);
+      b.addEventListener('click', () => choose(i, pos));
+      arena.appendChild(b);
+      return b;
+    });
+
+    if (t.stage.id === 4) framePrime(buttons[t.target]);
+
+    trialStart = performance.now();
+    locked = false;
+  }, FIXATION_MS);
+}
+
+function choose(index, pos) {
+  if (locked) return;
+  locked = true;
+  const t = trials[current];
+  results.push({
+    no: current + 1,
+    stage: t.stage.id,
+    target: LABELS[t.target],
+    chosen: LABELS[index],
+    hit: index === t.target ? 1 : 0,
+    rt: Math.round(performance.now() - trialStart),
+    targetX: Math.round(pos[t.target].x),
+    targetY: Math.round(pos[t.target].y),
+    flashMs: flashMs ?? ''
+  });
+
+  current++;
+  arena.innerHTML = '';
+  if (current >= trials.length) {
+    updateProgress();
+    showResults();
+  } else {
+    setTimeout(runTrial, ITI_MS);
+  }
+}
+
+function updateProgress() {
+  document.getElementById('counter').textContent = `${current} / ${trials.length}`;
+  document.getElementById('progress-bar').style.width = (current / trials.length * 100) + '%';
+}
+
+// ===================== 統計 =====================
+function comb(n, k) {
+  let r = 1;
+  for (let i = 1; i <= k; i++) r = r * (n - k + i) / i;
+  return r;
+}
+// P(X >= k), X ~ Bin(n, p)
+function binomTail(n, k, p) {
+  let s = 0;
+  for (let i = k; i <= n; i++) s += comb(n, i) * Math.pow(p, i) * Math.pow(1 - p, n - i);
+  return s;
+}
+
+// ===================== 結果表示 =====================
+function showResults() {
+  let html = '<table><tr><th>段階</th><th>的中</th><th>的中率</th><th>p値</th><th>平均反応時間</th></tr>';
+  STAGES.forEach(stage => {
+    const rows = results.filter(r => r.stage === stage.id);
+    const hits = rows.reduce((a, r) => a + r.hit, 0);
+    const n = rows.length;
+    const rate = (hits / n * 100).toFixed(1);
+    const p = binomTail(n, hits, 1 / 3).toFixed(3);
+    const rt = Math.round(rows.reduce((a, r) => a + r.rt, 0) / n);
+    html += `<tr><td>${stage.name}</td><td>${hits} / ${n}</td><td>${rate}%</td><td>${p}</td><td>${rt} ms</td></tr>`;
+  });
+  html += '</table>';
+
+  const flashes = results.filter(r => r.flashMs !== '').map(r => r.flashMs);
+  if (flashes.length) {
+    const avg = (flashes.reduce((a, b) => a + b, 0) / flashes.length).toFixed(1);
+    html += `<p class="note">④のフラッシュ実測表示時間：平均 ${avg} ms（${PRIME_FRAMES}フレーム）</p>`;
+  }
+  document.getElementById('result-table').innerHTML = html;
+  document.getElementById('result-screen').classList.remove('hidden');
+}
+
+function downloadCSV() {
+  const header = 'no,stage,target,chosen,hit,rt_ms,target_x,target_y,flash_ms';
+  const lines = results.map(r =>
+    [r.no, r.stage, r.target, r.chosen, r.hit, r.rt, r.targetX, r.targetY, r.flashMs].join(',')
+  );
+  const blob = new Blob(['\uFEFF' + [header, ...lines].join('\n')], { type: 'text/csv' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'subliminal_result.csv';
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+
+// ===================== 開始 =====================
+function start() {
+  trials = buildTrials();
+  current = 0;
+  results = [];
+  document.getElementById('start-screen').classList.add('hidden');
+  document.getElementById('result-screen').classList.add('hidden');
+  runTrial();
+}
+
+document.getElementById('start-btn').addEventListener('click', start);
+document.getElementById('retry-btn').addEventListener('click', start);
+document.getElementById('csv-btn').addEventListener('click', downloadCSV);
+</script>
+</body>
+</html>
